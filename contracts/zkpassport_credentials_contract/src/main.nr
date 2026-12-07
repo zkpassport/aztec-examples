@@ -18,16 +18,14 @@ pub contract ZKPassportCredentials {
             note_getter_options::NoteGetterOptions, note_interface::NoteProperties,
             note_viewer_options::NoteViewerOptions,
         },
-        protocol::{
-            address::AztecAddress,
-            hash::poseidon2_hash,
-            traits::{Deserialize, Packable, Serialize},
-        },
+        protocol::{address::AztecAddress, traits::{Deserialize, Packable, Serialize}},
         state_vars::{Map, Owned, PrivateSet, PublicImmutable},
         utils::comparison::Comparator,
     };
     use zkpassport_aztec_verifier::query::Query;
-    use zkpassport_aztec_verifier::verify::{emit_uniqueness_nullifier, ServiceConfig};
+    use zkpassport_aztec_verifier::verify::{
+        emit_custom_uniqueness_nullifier, ServiceConfig, UniqueIdentifier,
+    };
 
     /// The length of a policy's custom data: a SHA-256 digest in lowercase hex, such as the digest
     /// of the terms a user accepts
@@ -359,13 +357,10 @@ pub contract ZKPassportCredentials {
         user: AztecAddress,
         policy_id: Field,
         one_claim_per_passport: bool,
-        unique_identifier: Field,
+        unique_identifier: UniqueIdentifier,
     ) {
         if one_claim_per_passport {
-            // A proof with a hidden identifier has 0 here, and every such proof would share one
-            // nullifier, so the first would block all later claims
-            assert(unique_identifier != 0, "no unique identifier in this proof");
-            emit_uniqueness_nullifier(self.context, poseidon2_hash([unique_identifier, policy_id]));
+            emit_custom_uniqueness_nullifier(self.context, unique_identifier, [policy_id]);
         }
 
         // Constrained, so a relayer can't withhold the note from `user`

@@ -4,15 +4,10 @@ import {
   loadContractArtifact,
 } from "@aztec-labs/aztec.js/abi"
 import { AztecAddress } from "@aztec-labs/aztec.js/addresses"
-import {
-  Contract,
-  getContractInstanceFromInstantiationParams,
-} from "@aztec-labs/aztec.js/contracts"
+import { Contract } from "@aztec-labs/aztec.js/contracts"
 import { SponsoredFeePaymentMethod } from "@aztec-labs/aztec.js/fee"
 import { Fr } from "@aztec-labs/aztec.js/fields"
 import { createAztecNodeClient } from "@aztec-labs/aztec.js/node"
-import { SPONSORED_FPC_SALT } from "@aztec-labs/constants"
-import { SponsoredFPCContractArtifact } from "@aztec-labs/noir-contracts.js/SponsoredFPC"
 import { getContractClassFromArtifact } from "@aztec-labs/stdlib/contract"
 import { deriveMasterMessageSigningSecretKey } from "@aztec-labs/stdlib/keys"
 import { EmbeddedWallet } from "@aztec-labs/wallets/embedded"
@@ -26,6 +21,7 @@ import { createRequire } from "node:module"
 import FortunaMarketJson from "../../target/fortuna_market_contract-FortunaMarket.json" with { type: "json" }
 import ZKPassportCredentialsJson from "../../target/zkpassport_credentials_contract-ZKPassportCredentials.json" with { type: "json" }
 import { idReadOf } from "../src/proof"
+import { sponsoredFee } from "../src/sponsored-fpc"
 import { TERMS, termsDigest } from "../src/terms"
 import { LOCAL_NETWORK_L1_CHAIN_ID, setUpLocalNetworkRegistry } from "./local-network"
 
@@ -122,11 +118,7 @@ export class Relayer {
           deriveMasterMessageSigningSecretKey(secret),
         )
       ).address
-      const fpc = await getContractInstanceFromInstantiationParams(SponsoredFPCContractArtifact, {
-        salt: new Fr(SPONSORED_FPC_SALT),
-      })
-      await wallet.registerContract(fpc, SponsoredFPCContractArtifact)
-      fee = { paymentMethod: new SponsoredFeePaymentMethod(fpc.address) }
+      fee = await sponsoredFee(wallet, node)
 
       await registerZKPassportRegistry(wallet, node, config.registryAddress)
     }
