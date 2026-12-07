@@ -51,7 +51,7 @@ A contract depends on the library over git, pinned to a zkpassport-packages tag,
 
 ```toml
 [dependencies]
-aztec = { git = "https://github.com/aztec-labs-eng/aztec-nr", tag = "v6.0.0", directory = "aztec" }
+aztec = { git = "https://github.com/aztec-labs-eng/aztec-nr", tag = "v6.1.0", directory = "aztec" }
 zkpassport_aztec_verifier = { git = "https://github.com/zkpassport/zkpassport-packages", tag = "<tag>", directory = "packages/aztec/noir/verifier" }
 ```
 

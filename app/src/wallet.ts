@@ -4,19 +4,15 @@ import {
   loadContractArtifact,
 } from "@aztec-labs/aztec.js/abi"
 import { AztecAddress } from "@aztec-labs/aztec.js/addresses"
-import {
-  Contract,
-  getContractInstanceFromInstantiationParams,
-} from "@aztec-labs/aztec.js/contracts"
+import { Contract } from "@aztec-labs/aztec.js/contracts"
 import { SponsoredFeePaymentMethod } from "@aztec-labs/aztec.js/fee"
 import { Fr } from "@aztec-labs/aztec.js/fields"
 import { createAztecNodeClient } from "@aztec-labs/aztec.js/node"
-import { SPONSORED_FPC_SALT } from "@aztec-labs/constants"
-import { SponsoredFPCContractArtifact } from "@aztec-labs/noir-contracts.js/SponsoredFPC"
 import { deriveMasterMessageSigningSecretKey } from "@aztec-labs/stdlib/keys"
 import { EmbeddedWallet } from "@aztec-labs/wallets/embedded"
 import FortunaMarketJson from "../../target/fortuna_market_contract-FortunaMarket.json"
 import ZKPassportCredentialsJson from "../../target/zkpassport_credentials_contract-ZKPassportCredentials.json"
+import { sponsoredFee } from "./sponsored-fpc"
 
 export type GateMode = "live" | "dev"
 
@@ -67,11 +63,7 @@ export class FortunaWallet {
     await wallet.registerSender(AztecAddress.fromStringUnsafe(network.relayer), "Fortuna relayer")
 
     // The network's sponsored fee contract pays for the account's orders
-    const fpc = await getContractInstanceFromInstantiationParams(SponsoredFPCContractArtifact, {
-      salt: new Fr(SPONSORED_FPC_SALT),
-    })
-    await wallet.registerContract(fpc, SponsoredFPCContractArtifact)
-    const fee = { paymentMethod: new SponsoredFeePaymentMethod(fpc.address) }
+    const fee = await sponsoredFee(wallet, node)
 
     async function contract(address: string, json: unknown, name: string): Promise<Contract> {
       const instance = await node.getContract(AztecAddress.fromStringUnsafe(address))
